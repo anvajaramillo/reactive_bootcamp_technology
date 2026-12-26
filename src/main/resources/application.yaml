@@ -1,0 +1,10 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: technology
+  r2dbc:
+    url: ${DB_URL:db_url}
+    username: ${DB_USERNAME:db_user}
+    password: ${DB_PASSWORD:db_pass}
