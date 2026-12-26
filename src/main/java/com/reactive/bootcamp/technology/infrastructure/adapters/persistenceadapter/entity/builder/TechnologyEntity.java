@@ -1,4 +1,4 @@
-package com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity;
+package com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.builder;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

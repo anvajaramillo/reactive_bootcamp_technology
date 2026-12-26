@@ -13,11 +13,11 @@ import org.springframework.web.reactive.function.server.ServerResponse;
 import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Mono;
 
+import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.constant.EntryPointConstants.BODY_REQUIRED;
+
 @Component
 @RequiredArgsConstructor
 public class TechnologyHandler {
-
-    private static final String BODY_REQUIRED = "Request body is required";
 
     private final TechnologyServicePort technologyServicePort;
     private final TechnologyMapper technologyMapper;
