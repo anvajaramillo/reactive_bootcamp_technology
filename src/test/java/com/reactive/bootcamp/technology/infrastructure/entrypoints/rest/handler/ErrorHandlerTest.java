@@ -1,9 +1,8 @@
-package com.reactive.bootcamp.technology.infrastructure.entrypoints.handler;
+package com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.handler;
 
 import com.reactive.bootcamp.technology.domain.enums.TechnicalMessage;
 import com.reactive.bootcamp.technology.domain.exceptions.BusinessException;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.TechnologyRequest;
-import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.handler.ErrorHandler;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
@@ -11,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ServerWebInputException;
 import reactor.test.StepVerifier;
 
-import static com.reactive.bootcamp.technology.infrastructure.entrypoints.dto.builder.TechnologyRequestBuilder.aTechnologyRequest;
+import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder.TechnologyRequestBuilder.aTechnologyRequest;
 
 class ErrorHandlerTest {
 

@@ -1,4 +1,4 @@
-package com.reactive.bootcamp.technology.infrastructure.entrypoints.dto.builder;
+package com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder;
 
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.TechnologyRequest;
 

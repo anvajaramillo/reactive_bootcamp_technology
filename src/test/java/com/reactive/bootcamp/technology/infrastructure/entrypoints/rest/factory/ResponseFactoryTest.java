@@ -1,4 +1,4 @@
-package com.reactive.bootcamp.technology.infrastructure.entrypoints.factory;
+package com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.factory;
 
 import com.reactive.bootcamp.technology.domain.enums.TechnicalMessage;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.factory.ResponseFactory;

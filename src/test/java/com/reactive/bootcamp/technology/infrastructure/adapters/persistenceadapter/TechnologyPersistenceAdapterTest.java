@@ -4,7 +4,7 @@ import com.reactive.bootcamp.technology.domain.enums.TechnicalMessage;
 import com.reactive.bootcamp.technology.domain.exceptions.BusinessException;
 import com.reactive.bootcamp.technology.domain.exceptions.TechnicalException;
 import com.reactive.bootcamp.technology.domain.model.Technology;
-import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.builder.TechnologyEntity;
+import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.TechnologyEntity;
 import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.mapper.TechnologyEntityMapper;
 import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.repository.TechnologyRepository;
 import org.junit.jupiter.api.Test;

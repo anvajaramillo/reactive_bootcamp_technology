@@ -1,7 +1,6 @@
-package com.reactive.bootcamp.technology.infrastructure.entrypoints.helper;
+package com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.helper;
 
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.TechnologyRequest;
-import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.helper.RequestHelper;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
@@ -10,7 +9,7 @@ import org.springframework.mock.web.reactive.function.server.MockServerRequest;
 
 import java.util.UUID;
 
-import static com.reactive.bootcamp.technology.infrastructure.entrypoints.dto.builder.TechnologyRequestBuilder.aTechnologyRequest;
+import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder.TechnologyRequestBuilder.aTechnologyRequest;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

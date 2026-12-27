@@ -1,7 +1,7 @@
 package com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.mapper;
 
 import com.reactive.bootcamp.technology.domain.model.Technology;
-import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.builder.TechnologyEntity;
+import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.TechnologyEntity;
 import org.mapstruct.Mapper;
 
 @Mapper(componentModel = "spring")

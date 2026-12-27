@@ -1,4 +1,4 @@
-package com.reactive.bootcamp.technology.infrastructure.entrypoints.handler;
+package com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.handler;
 
 import com.reactive.bootcamp.technology.domain.api.TechnologyServicePort;
 import com.reactive.bootcamp.technology.domain.enums.TechnicalMessage;
@@ -7,7 +7,6 @@ import com.reactive.bootcamp.technology.domain.exceptions.TechnicalException;
 import com.reactive.bootcamp.technology.domain.model.Technology;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.TechnologyRequest;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.TechnologyResponse;
-import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.handler.TechnologyHandler;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.helper.RequestHelper;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.mapper.TechnologyMapper;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.util.APIResponse;
@@ -27,8 +26,8 @@ import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import static com.reactive.bootcamp.technology.domain.model.builder.TechnologyBuilder.aTechnology;
-import static com.reactive.bootcamp.technology.infrastructure.entrypoints.dto.builder.TechnologyRequestBuilder.aTechnologyRequest;
-import static com.reactive.bootcamp.technology.infrastructure.entrypoints.dto.builder.TechnologyResponseBuilder.aTechnologyResponse;
+import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder.TechnologyRequestBuilder.aTechnologyRequest;
+import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder.TechnologyResponseBuilder.aTechnologyResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;

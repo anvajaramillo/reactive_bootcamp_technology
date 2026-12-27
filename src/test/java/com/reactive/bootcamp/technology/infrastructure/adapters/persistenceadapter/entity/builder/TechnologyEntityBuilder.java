@@ -1,5 +1,7 @@
 package com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.builder;
 
+import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.TechnologyEntity;
+
 public class TechnologyEntityBuilder {
 
     private Long id = 1L;
