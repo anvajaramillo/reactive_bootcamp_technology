@@ -1,8 +1,7 @@
-package com.reactive.bootcamp.technology.infrastructure.entrypoints;
+package com.reactive.bootcamp.technology.infrastructure.entrypoints.rest;
 
 import com.reactive.bootcamp.technology.domain.api.TechnologyServicePort;
 import com.reactive.bootcamp.technology.domain.model.Technology;
-import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.RouterTechnology;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.TechnologyRequest;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.handler.TechnologyHandler;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.helper.RequestHelper;
