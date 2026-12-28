@@ -7,6 +7,9 @@ import com.reactive.bootcamp.technology.domain.model.TechnologyCapacity;
 import com.reactive.bootcamp.technology.domain.spi.TechnologyCapacityPersistencePort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -16,23 +19,26 @@ import reactor.test.StepVerifier;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.LongStream;
+import java.util.stream.Stream;
 
 import static com.reactive.bootcamp.technology.domain.model.builder.TechnologyCapacityBuilder.aTechnologyCapacity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class TechnologyCapacityUseCaseTest {
 
-    private static final Set<Long> TECHNOLOGY_IDS = Set.of(1L, 2L);
-    private static final List<TechnologyCapacity> NEW_RELATIONS = List.of(
-            aTechnologyCapacity().withId(null).build(),
-            aTechnologyCapacity().withId(null).withTechnologyId(2L).build());
-    private static final TechnologyCapacity FIRST_SAVED_RELATION = aTechnologyCapacity().build();
-    private static final TechnologyCapacity SECOND_SAVED_RELATION =
-            aTechnologyCapacity().withId(2L).withTechnologyId(2L).build();
+    private static final Set<Long> TECHNOLOGY_IDS = Set.of(1L, 2L, 3L);
+    private static final List<TechnologyCapacity> NEW_RELATIONS = createRelations(1L, 3);
+    private static final List<TechnologyCapacity> SAVED_RELATIONS = List.of(
+            aTechnologyCapacity().build(),
+            aTechnologyCapacity().withId(2L).withTechnologyId(2L).build(),
+            aTechnologyCapacity().withId(3L).withTechnologyId(3L).build());
 
     @Mock
     private TechnologyServicePort technologyServicePort;
@@ -45,34 +51,46 @@ class TechnologyCapacityUseCaseTest {
 
     @Test
     void shouldReturnSavedRelationsWhenAllTechnologiesExist() {
-        when(technologyServicePort.countByIds(TECHNOLOGY_IDS)).thenReturn(Mono.just(2L));
+        when(technologyServicePort.countByIds(TECHNOLOGY_IDS)).thenReturn(Mono.just(3L));
         when(technologyCapacityPersistencePort.saveAll(NEW_RELATIONS))
-                .thenReturn(Flux.just(FIRST_SAVED_RELATION, SECOND_SAVED_RELATION));
+                .thenReturn(Flux.fromIterable(SAVED_RELATIONS));
 
         StepVerifier.create(technologyCapacityUseCase.registerTechnologyCapacities(NEW_RELATIONS))
-                .expectNext(FIRST_SAVED_RELATION, SECOND_SAVED_RELATION)
+                .expectNextSequence(SAVED_RELATIONS)
                 .verifyComplete();
     }
 
-    @Test
-    void shouldCountTechnologyOnceWhenItBelongsToSeveralCapacities() {
-        List<TechnologyCapacity> relations = List.of(
-                aTechnologyCapacity().withId(null).build(),
-                aTechnologyCapacity().withId(null).withCapacityId(2L).build());
-        TechnologyCapacity relationWithSecondCapacity =
-                aTechnologyCapacity().withId(2L).withCapacityId(2L).build();
-        when(technologyServicePort.countByIds(Set.of(1L))).thenReturn(Mono.just(1L));
-        when(technologyCapacityPersistencePort.saveAll(relations))
-                .thenReturn(Flux.just(FIRST_SAVED_RELATION, relationWithSecondCapacity));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("validRelations")
+    void shouldSaveRelationsWhenTechnologyCountIsValid(String scenario, List<TechnologyCapacity> relations,
+                                                       long technologyCount) {
+        when(technologyServicePort.countByIds(anySet())).thenReturn(Mono.just(technologyCount));
+        when(technologyCapacityPersistencePort.saveAll(relations)).thenReturn(Flux.fromIterable(relations));
 
         StepVerifier.create(technologyCapacityUseCase.registerTechnologyCapacities(relations))
-                .expectNext(FIRST_SAVED_RELATION, relationWithSecondCapacity)
+                .expectNextSequence(relations)
                 .verifyComplete();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidRelations")
+    void shouldReturnBusinessExceptionWhenTechnologyCountIsInvalid(String scenario,
+                                                                   List<TechnologyCapacity> relations) {
+        StepVerifier.create(technologyCapacityUseCase.registerTechnologyCapacities(relations))
+                .expectErrorSatisfies(error -> {
+                    BusinessException exception = assertInstanceOf(BusinessException.class, error);
+                    assertEquals(TechnicalMessage.INVALID_PARAMETERS, exception.getTechnicalMessage());
+                    assertEquals("Each capacity must have between 3 and 20 technologies", exception.getMessage());
+                    assertEquals("technologyCapacities", exception.getParam());
+                })
+                .verify();
+
+        verifyNoInteractions(technologyServicePort, technologyCapacityPersistencePort);
     }
 
     @Test
     void shouldReturnBusinessExceptionWhenATechnologyDoesNotExist() {
-        when(technologyServicePort.countByIds(TECHNOLOGY_IDS)).thenReturn(Mono.just(1L));
+        when(technologyServicePort.countByIds(TECHNOLOGY_IDS)).thenReturn(Mono.just(2L));
 
         StepVerifier.create(technologyCapacityUseCase.registerTechnologyCapacities(NEW_RELATIONS))
                 .expectErrorSatisfies(error -> {
@@ -90,11 +108,44 @@ class TechnologyCapacityUseCaseTest {
     void shouldPropagateErrorWhenRelationAlreadyExists() {
         BusinessException duplicatedRelation = new BusinessException(TechnicalMessage.ALREADY_EXISTS,
                 "Technology is already associated with the capacity", "technologyId");
-        when(technologyServicePort.countByIds(TECHNOLOGY_IDS)).thenReturn(Mono.just(2L));
+        when(technologyServicePort.countByIds(TECHNOLOGY_IDS)).thenReturn(Mono.just(3L));
         when(technologyCapacityPersistencePort.saveAll(NEW_RELATIONS)).thenReturn(Flux.error(duplicatedRelation));
 
         StepVerifier.create(technologyCapacityUseCase.registerTechnologyCapacities(NEW_RELATIONS))
                 .expectErrorMatches(error -> error == duplicatedRelation)
                 .verify();
+    }
+
+    private static Stream<Arguments> validRelations() {
+        return Stream.of(
+                arguments("capacity with 3 technologies", createRelations(1L, 3), 3L),
+                arguments("capacity with 20 technologies", createRelations(1L, 20), 20L),
+                arguments("two capacities with the same technologies",
+                        joinRelations(createRelations(1L, 3), createRelations(2L, 3)), 3L));
+    }
+
+    private static Stream<Arguments> invalidRelations() {
+        return Stream.of(
+                arguments("capacity with 2 technologies", createRelations(1L, 2)),
+                arguments("capacity with 21 technologies", createRelations(1L, 21)),
+                arguments("repeated technology counts once",
+                        joinRelations(createRelations(1L, 2), createRelations(1L, 1))),
+                arguments("only one of two capacities is valid",
+                        joinRelations(createRelations(1L, 3), createRelations(2L, 2))));
+    }
+
+    private static List<TechnologyCapacity> createRelations(Long capacityId, int technologies) {
+        return LongStream.rangeClosed(1, technologies)
+                .mapToObj(technologyId -> aTechnologyCapacity()
+                        .withId(null)
+                        .withTechnologyId(technologyId)
+                        .withCapacityId(capacityId)
+                        .build())
+                .toList();
+    }
+
+    private static List<TechnologyCapacity> joinRelations(List<TechnologyCapacity> first,
+                                                          List<TechnologyCapacity> second) {
+        return Stream.concat(first.stream(), second.stream()).toList();
     }
 }

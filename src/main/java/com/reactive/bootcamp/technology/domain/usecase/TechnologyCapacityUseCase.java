@@ -11,20 +11,31 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 public class TechnologyCapacityUseCase implements TechnologyCapacityServicePort {
 
+    private static final int MIN_TECHNOLOGIES = 3;
+    private static final int MAX_TECHNOLOGIES = 20;
     private static final String TECHNOLOGY_ID_PARAM = "technologyId";
+    private static final String TECHNOLOGY_CAPACITIES_PARAM = "technologyCapacities";
     private static final String TECHNOLOGIES_NOT_FOUND = "One or more technologies do not exist";
+    private static final String INVALID_TECHNOLOGY_COUNT = "Each capacity must have between "
+            + MIN_TECHNOLOGIES + " and " + MAX_TECHNOLOGIES + " technologies";
 
     private final TechnologyServicePort technologyServicePort;
     private final TechnologyCapacityPersistencePort technologyCapacityPersistencePort;
 
     @Override
     public Flux<TechnologyCapacity> registerTechnologyCapacities(List<TechnologyCapacity> technologyCapacities) {
+        if (!hasValidTechnologyCount(technologyCapacities)) {
+            return Flux.error(() -> new BusinessException(
+                    TechnicalMessage.INVALID_PARAMETERS, INVALID_TECHNOLOGY_COUNT, TECHNOLOGY_CAPACITIES_PARAM));
+        }
+
         Set<Long> technologyIds = technologyCapacities.stream()
                 .map(TechnologyCapacity::technologyId)
                 .collect(Collectors.toSet());
@@ -34,5 +45,16 @@ public class TechnologyCapacityUseCase implements TechnologyCapacityServicePort 
                 .switchIfEmpty(Mono.error(() -> new BusinessException(
                         TechnicalMessage.INVALID_PARAMETERS, TECHNOLOGIES_NOT_FOUND, TECHNOLOGY_ID_PARAM)))
                 .flatMapMany(count -> technologyCapacityPersistencePort.saveAll(technologyCapacities));
+    }
+
+    private boolean hasValidTechnologyCount(List<TechnologyCapacity> technologyCapacities) {
+        Map<Long, Set<Long>> technologiesByCapacity = technologyCapacities.stream()
+                .collect(Collectors.groupingBy(
+                        TechnologyCapacity::capacityId,
+                        Collectors.mapping(TechnologyCapacity::technologyId, Collectors.toSet())));
+
+        return technologiesByCapacity.values().stream()
+                .allMatch(technologies -> technologies.size() >= MIN_TECHNOLOGIES
+                        && technologies.size() <= MAX_TECHNOLOGIES);
     }
 }
