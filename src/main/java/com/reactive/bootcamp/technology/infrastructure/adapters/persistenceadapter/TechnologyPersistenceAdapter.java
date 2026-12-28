@@ -10,8 +10,12 @@ import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapt
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
+import java.util.Set;
+
+@Component
 @RequiredArgsConstructor
 public class TechnologyPersistenceAdapter implements TechnologyPersistencePort {
 
@@ -27,6 +31,13 @@ public class TechnologyPersistenceAdapter implements TechnologyPersistencePort {
                 .map(technologyEntityMapper::toModel)
                 .onErrorMap(DuplicateKeyException.class, ex -> new BusinessException(
                         TechnicalMessage.ALREADY_EXISTS, NAME_ALREADY_EXISTS, NAME_PARAM))
+                .onErrorMap(DataAccessException.class, ex -> new TechnicalException(
+                        ex, TechnicalMessage.INTERNAL_ERROR));
+    }
+
+    @Override
+    public Mono<Long> countByIds(Set<Long> ids) {
+        return technologyRepository.countByIdIn(ids)
                 .onErrorMap(DataAccessException.class, ex -> new TechnicalException(
                         ex, TechnicalMessage.INTERNAL_ERROR));
     }

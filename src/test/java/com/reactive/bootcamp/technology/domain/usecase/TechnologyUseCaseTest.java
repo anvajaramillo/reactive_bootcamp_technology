@@ -12,6 +12,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.Set;
+
 import static com.reactive.bootcamp.technology.domain.model.builder.TechnologyBuilder.aTechnology;
 import static org.mockito.Mockito.when;
 
@@ -45,5 +47,15 @@ class TechnologyUseCaseTest {
         StepVerifier.create(technologyUseCase.registerTechnology(NEW_TECHNOLOGY))
                 .expectErrorMatches(error -> error == duplicatedName)
                 .verify();
+    }
+
+    @Test
+    void shouldReturnNumberOfTechnologiesFound() {
+        Set<Long> ids = Set.of(1L, 2L);
+        when(technologyPersistencePort.countByIds(ids)).thenReturn(Mono.just(2L));
+
+        StepVerifier.create(technologyUseCase.countByIds(ids))
+                .expectNext(2L)
+                .verifyComplete();
     }
 }

@@ -6,12 +6,16 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.reactive.function.server.MockServerRequest;
+import org.springframework.web.server.ServerWebInputException;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 import java.util.UUID;
 
 import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder.TechnologyRequestBuilder.aTechnologyRequest;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RequestHelperTest {
@@ -20,6 +24,38 @@ class RequestHelperTest {
 
     private final RequestHelper requestHelper = new RequestHelper(
             Validation.buildDefaultValidatorFactory().getValidator());
+
+    @Test
+    void shouldReturnBodyWhenItIsValid() {
+        TechnologyRequest validRequest = aTechnologyRequest().build();
+        MockServerRequest request = MockServerRequest.builder().body(Mono.just(validRequest));
+
+        StepVerifier.create(requestHelper.getValidBody(request, TechnologyRequest.class))
+                .expectNext(validRequest)
+                .verifyComplete();
+    }
+
+    @Test
+    void shouldReturnValidationErrorWhenBodyIsInvalid() {
+        TechnologyRequest invalidRequest = aTechnologyRequest().withName("").build();
+        MockServerRequest request = MockServerRequest.builder().body(Mono.just(invalidRequest));
+
+        StepVerifier.create(requestHelper.getValidBody(request, TechnologyRequest.class))
+                .expectError(ConstraintViolationException.class)
+                .verify();
+    }
+
+    @Test
+    void shouldReturnInputErrorWhenBodyIsMissing() {
+        MockServerRequest request = MockServerRequest.builder().body(Mono.empty());
+
+        StepVerifier.create(requestHelper.getValidBody(request, TechnologyRequest.class))
+                .expectErrorSatisfies(error -> {
+                    ServerWebInputException exception = assertInstanceOf(ServerWebInputException.class, error);
+                    assertEquals("Request body is required", exception.getReason());
+                })
+                .verify();
+    }
 
     @Test
     void shouldAcceptValidBody() {

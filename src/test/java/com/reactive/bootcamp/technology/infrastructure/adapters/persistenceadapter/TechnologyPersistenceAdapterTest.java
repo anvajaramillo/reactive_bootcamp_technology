@@ -19,6 +19,8 @@ import org.springframework.dao.DuplicateKeyException;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.Set;
+
 import static com.reactive.bootcamp.technology.domain.model.builder.TechnologyBuilder.aTechnology;
 import static com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.builder.TechnologyEntityBuilder.aTechnologyEntity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,6 +34,7 @@ class TechnologyPersistenceAdapterTest {
 
     private static final Technology NEW_TECHNOLOGY = aTechnology().withId(null).build();
     private static final Technology SAVED_TECHNOLOGY = aTechnology().build();
+    private static final Set<Long> TECHNOLOGY_IDS = Set.of(1L, 2L);
 
     @Mock
     private TechnologyRepository technologyRepository;
@@ -74,6 +77,30 @@ class TechnologyPersistenceAdapterTest {
         when(technologyRepository.save(any(TechnologyEntity.class))).thenReturn(Mono.error(databaseError));
 
         StepVerifier.create(technologyPersistenceAdapter.save(NEW_TECHNOLOGY))
+                .expectErrorSatisfies(error -> {
+                    TechnicalException exception = assertInstanceOf(TechnicalException.class, error);
+                    assertEquals(TechnicalMessage.INTERNAL_ERROR, exception.getTechnicalMessage());
+                    assertSame(databaseError, exception.getCause());
+                })
+                .verify();
+    }
+
+    @Test
+    void shouldReturnNumberOfTechnologiesFound() {
+        when(technologyRepository.countByIdIn(TECHNOLOGY_IDS)).thenReturn(Mono.just(2L));
+
+        StepVerifier.create(technologyPersistenceAdapter.countByIds(TECHNOLOGY_IDS))
+                .expectNext(2L)
+                .verifyComplete();
+    }
+
+    @Test
+    void shouldReturnTechnicalExceptionWhenCountFails() {
+        DataAccessResourceFailureException databaseError =
+                new DataAccessResourceFailureException("Connection refused");
+        when(technologyRepository.countByIdIn(TECHNOLOGY_IDS)).thenReturn(Mono.error(databaseError));
+
+        StepVerifier.create(technologyPersistenceAdapter.countByIds(TECHNOLOGY_IDS))
                 .expectErrorSatisfies(error -> {
                     TechnicalException exception = assertInstanceOf(TechnicalException.class, error);
                     assertEquals(TechnicalMessage.INTERNAL_ERROR, exception.getTechnicalMessage());

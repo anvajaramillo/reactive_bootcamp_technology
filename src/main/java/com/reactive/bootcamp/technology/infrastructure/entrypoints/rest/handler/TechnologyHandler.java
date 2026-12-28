@@ -10,10 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
-import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Mono;
-
-import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.constant.EntryPointConstants.BODY_REQUIRED;
 
 @Component
 @RequiredArgsConstructor
@@ -25,9 +22,7 @@ public class TechnologyHandler {
 
     public Mono<ServerResponse> registerTechnology(ServerRequest request) {
         String messageId = requestHelper.getMessageId(request);
-        return request.bodyToMono(TechnologyRequest.class)
-                .switchIfEmpty(Mono.error(() -> new ServerWebInputException(BODY_REQUIRED)))
-                .doOnNext(requestHelper::validate)
+        return requestHelper.getValidBody(request, TechnologyRequest.class)
                 .map(technologyMapper::toModel)
                 .flatMap(technologyServicePort::registerTechnology)
                 .map(technologyMapper::toResponse)
