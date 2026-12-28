@@ -10,27 +10,29 @@ import reactor.core.publisher.Mono;
 import java.time.Instant;
 import java.util.List;
 
+import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.constant.EntryPointConstants.X_MESSAGE_ID;
+
 @UtilityClass
 public class ResponseFactory {
 
     public static <T> Mono<ServerResponse> buildSuccessResponse(TechnicalMessage message, String messageId, T data) {
-        return buildResponse(message, messageId, data, null);
+        return ServerResponse.status(message.getCode())
+                .header(X_MESSAGE_ID, messageId)
+                .bodyValue(data);
     }
 
     public static Mono<ServerResponse> buildErrorResponse(TechnicalMessage error, String messageId,
                                                           List<ErrorDTO> errors) {
-        return buildResponse(error, messageId, null, errors);
+        return buildResponse(error, messageId, errors);
     }
 
-    private static <T> Mono<ServerResponse> buildResponse(TechnicalMessage message, String messageId,
-                                                          T data, List<ErrorDTO> errors) {
-        return ServerResponse.status(Integer.parseInt(message.getCode()))
-                .bodyValue(APIResponse.<T>builder()
-                        .code(message.getCode())
+    private static Mono<ServerResponse> buildResponse(TechnicalMessage message, String messageId,
+                                                          List<ErrorDTO> errors) {
+        return ServerResponse.status(message.getCode())
+                .bodyValue(APIResponse.builder()
                         .message(message.getMessage())
                         .identifier(messageId)
                         .date(Instant.now().toString())
-                        .data(data)
                         .errors(errors)
                         .build());
     }

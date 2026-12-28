@@ -1,7 +1,8 @@
 package com.reactive.bootcamp.technology.infrastructure.entrypoints.rest;
 
 import com.reactive.bootcamp.technology.domain.api.TechnologyCapacityServicePort;
-import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.TechnologyCapacitiesRequest;
+import com.reactive.bootcamp.technology.domain.model.CapacityTechnologies;
+import com.reactive.bootcamp.technology.domain.model.TechnologyCapacity;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.TechnologyCapacityRequest;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.handler.TechnologyCapacityHandler;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.helper.RequestHelper;
@@ -22,9 +23,12 @@ import reactor.core.publisher.Flux;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
+import static com.reactive.bootcamp.technology.domain.model.builder.CapacityTechnologiesBuilder.aCapacityTechnologies;
 import static com.reactive.bootcamp.technology.domain.model.builder.TechnologyCapacityBuilder.aTechnologyCapacity;
+import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder.TechnologyCapacitiesRequestBuilder.aTechnologyCapacitiesRequest;
 import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder.TechnologyCapacityRequestBuilder.aTechnologyCapacityRequest;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -40,6 +44,14 @@ class RouterTechnologyCapacityTest {
     private static final String TECHNOLOGY_ID_REQUIRED = "Technology id is required";
     private static final String CAPACITY_ID_REQUIRED = "Capacity id is required";
     private static final TechnologyCapacityRequest VALID_RELATION = aTechnologyCapacityRequest().build();
+    private static final TechnologyCapacityRequest RELATION_WITHOUT_TECHNOLOGY =
+            aTechnologyCapacityRequest().withTechnologyId(null).build();
+    private static final TechnologyCapacity SAVED_RELATION = aTechnologyCapacity().build();
+    private static final Set<Long> CAPACITY_IDS = Set.of(1L, 2L);
+    private static final CapacityTechnologies CAPACITY_TECHNOLOGIES = aCapacityTechnologies().build();
+
+    private static final String CAPACITY_IDS_REQUIRED = "Capacity ids are required";
+    private static final String INVALID_IDS = "400 BAD_REQUEST \"Ids must be numbers separated by commas\"";
 
     @Mock
     private TechnologyCapacityServicePort technologyCapacityServicePort;
@@ -57,17 +69,15 @@ class RouterTechnologyCapacityTest {
     @Test
     void shouldReturnCreatedWhenRequestIsValid() {
         when(technologyCapacityServicePort.registerTechnologyCapacities(anyList()))
-                .thenReturn(Flux.just(aTechnologyCapacity().build()));
+                .thenReturn(Flux.just(SAVED_RELATION));
 
         postTechnologyCapacities(List.of(VALID_RELATION))
                 .expectStatus().isCreated()
                 .expectBody()
-                .jsonPath("$.code").isEqualTo("201")
-                .jsonPath("$.data.length()").isEqualTo(1)
-                .jsonPath("$.data[0].id").isEqualTo(1)
-                .jsonPath("$.data[0].technologyId").isEqualTo(1)
-                .jsonPath("$.data[0].capacityId").isEqualTo(1)
-                .jsonPath("$.errors").doesNotExist();
+                .jsonPath("$.length()").isEqualTo(1)
+                .jsonPath("$[0].id").isEqualTo(1)
+                .jsonPath("$[0].technologyId").isEqualTo(1)
+                .jsonPath("$[0].capacityId").isEqualTo(1);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -77,11 +87,10 @@ class RouterTechnologyCapacityTest {
         postTechnologyCapacities(relations)
                 .expectStatus().isBadRequest()
                 .expectBody()
-                .jsonPath("$.code").isEqualTo("400")
+                .jsonPath("$.errors[0].code").isEqualTo(400)
                 .jsonPath("$.errors.length()").isEqualTo(1)
                 .jsonPath("$.errors[0].param").isEqualTo(param)
-                .jsonPath("$.errors[0].message").isEqualTo(message)
-                .jsonPath("$.data").doesNotExist();
+                .jsonPath("$.errors[0].message").isEqualTo(message);
 
         verifyNoInteractions(technologyCapacityServicePort);
     }
@@ -101,6 +110,42 @@ class RouterTechnologyCapacityTest {
         verifyNoInteractions(technologyCapacityServicePort);
     }
 
+    @Test
+    void shouldReturnOkWhenCapacityIdsAreValid() {
+        when(technologyCapacityServicePort.getTechnologiesByCapacityIds(CAPACITY_IDS))
+                .thenReturn(Flux.just(CAPACITY_TECHNOLOGIES));
+
+        getTechnologiesByCapacityIds("?capacityIds=1,2")
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(1)
+                .jsonPath("$[0].capacityId").isEqualTo(1)
+                .jsonPath("$[0].technologies.length()").isEqualTo(1)
+                .jsonPath("$[0].technologies[0].id").isEqualTo(1)
+                .jsonPath("$[0].technologies[0].name").isEqualTo("Java");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidCapacityIds")
+    void shouldReturnBadRequestWhenCapacityIdsAreInvalid(String scenario, String query, String message) {
+        getTechnologiesByCapacityIds(query)
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.errors[0].code").isEqualTo(400)
+                .jsonPath("$.errors.length()").isEqualTo(1)
+                .jsonPath("$.errors[0].message").isEqualTo(message);
+
+        verifyNoInteractions(technologyCapacityServicePort);
+    }
+
+    private static Stream<Arguments> invalidCapacityIds() {
+        return Stream.of(
+                arguments("missing param", "", CAPACITY_IDS_REQUIRED),
+                arguments("only a comma", "?capacityIds=,", CAPACITY_IDS_REQUIRED),
+                arguments("empty param", "?capacityIds=", INVALID_IDS),
+                arguments("not numeric id", "?capacityIds=1,abc", INVALID_IDS));
+    }
+
     private static Stream<Arguments> invalidRequests() {
         return Stream.of(
                 arguments("null list", null, "technologyCapacities", CAPACITIES_REQUIRED),
@@ -108,23 +153,34 @@ class RouterTechnologyCapacityTest {
                 arguments("null relation", Collections.singletonList(null),
                         "technologyCapacities[0].<list element>", CAPACITY_NOT_NULL),
                 arguments("null technology id",
-                        List.of(aTechnologyCapacityRequest().withTechnologyId(null).build()),
+                        List.of(RELATION_WITHOUT_TECHNOLOGY),
                         "technologyCapacities[0].technologyId", TECHNOLOGY_ID_REQUIRED),
                 arguments("null capacity id",
                         List.of(aTechnologyCapacityRequest().withCapacityId(null).build()),
                         "technologyCapacities[0].capacityId", CAPACITY_ID_REQUIRED),
                 arguments("invalid second relation",
-                        List.of(VALID_RELATION, aTechnologyCapacityRequest().withTechnologyId(null).build()),
+                        List.of(VALID_RELATION, RELATION_WITHOUT_TECHNOLOGY),
                         "technologyCapacities[1].technologyId", TECHNOLOGY_ID_REQUIRED));
     }
 
     private WebTestClient.ResponseSpec postTechnologyCapacities(List<TechnologyCapacityRequest> relations) {
-        return WebTestClient.bindToRouterFunction(
-                        new RouterTechnologyCapacity().technologyCapacityRouterFunction(technologyCapacityHandler))
-                .build()
+        return createClient()
                 .post()
                 .uri(TECHNOLOGY_CAPACITIES_PATH)
-                .bodyValue(new TechnologyCapacitiesRequest(relations))
+                .bodyValue(aTechnologyCapacitiesRequest().withTechnologyCapacities(relations).build())
                 .exchange();
+    }
+
+    private WebTestClient.ResponseSpec getTechnologiesByCapacityIds(String query) {
+        return createClient()
+                .get()
+                .uri(TECHNOLOGY_CAPACITIES_PATH + query)
+                .exchange();
+    }
+
+    private WebTestClient createClient() {
+        return WebTestClient.bindToRouterFunction(
+                        new RouterTechnologyCapacity().technologyCapacityRouterFunction(technologyCapacityHandler))
+                .build();
     }
 }

@@ -45,14 +45,7 @@ public class RouterTechnology {
                     @ApiResponse(responseCode = "201", description = "Technology created",
                             content = @Content(
                                     mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                    schemaProperties = {
-                                            @SchemaProperty(name = "code", schema = @Schema(type = "string")),
-                                            @SchemaProperty(name = "message", schema = @Schema(type = "string")),
-                                            @SchemaProperty(name = "identifier", schema = @Schema(type = "string")),
-                                            @SchemaProperty(name = "date", schema = @Schema(type = "string")),
-                                            @SchemaProperty(name = "data",
-                                                    schema = @Schema(implementation = TechnologyResponse.class))
-                                    })),
+                                    schema = @Schema(implementation = TechnologyResponse.class))),
                     @ApiResponse(responseCode = "400", description = "Invalid request",
                             content = @Content(
                                     mediaType = MediaType.APPLICATION_JSON_VALUE,

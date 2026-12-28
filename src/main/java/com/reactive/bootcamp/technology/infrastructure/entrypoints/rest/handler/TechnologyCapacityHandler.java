@@ -2,6 +2,7 @@ package com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.handler
 
 import com.reactive.bootcamp.technology.domain.api.TechnologyCapacityServicePort;
 import com.reactive.bootcamp.technology.domain.enums.TechnicalMessage;
+import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.CapacityIdsRequest;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.TechnologyCapacitiesRequest;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.factory.ResponseFactory;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.helper.RequestHelper;
@@ -16,6 +17,8 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class TechnologyCapacityHandler {
 
+    private static final String CAPACITY_IDS_PARAM = "capacityIds";
+
     private final TechnologyCapacityServicePort technologyCapacityServicePort;
     private final TechnologyCapacityMapper technologyCapacityMapper;
     private final RequestHelper requestHelper;
@@ -29,6 +32,20 @@ public class TechnologyCapacityHandler {
                 .collectList()
                 .flatMap(response -> ResponseFactory.buildSuccessResponse(
                         TechnicalMessage.CREATED, messageId, response))
+                .onErrorResume(ex -> ErrorHandler.handle(ex, messageId));
+    }
+
+    public Mono<ServerResponse> getTechnologiesByCapacityIds(ServerRequest request) {
+        String messageId = requestHelper.getMessageId(request);
+        return Mono.fromCallable(() -> new CapacityIdsRequest(
+                        requestHelper.getQueryIds(request, CAPACITY_IDS_PARAM)))
+                .doOnNext(requestHelper::validate)
+                .flatMapMany(idsRequest -> technologyCapacityServicePort.getTechnologiesByCapacityIds(
+                        idsRequest.capacityIds()))
+                .map(technologyCapacityMapper::toResponse)
+                .collectList()
+                .flatMap(response -> ResponseFactory.buildSuccessResponse(
+                        TechnicalMessage.OK, messageId, response))
                 .onErrorResume(ex -> ErrorHandler.handle(ex, messageId));
     }
 }

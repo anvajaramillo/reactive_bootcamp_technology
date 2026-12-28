@@ -5,6 +5,6 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class EntryPointConstants {
 
-    public static final String BODY_REQUIRED = "Request body is required";
+    public static final String X_MESSAGE_ID = "x-message-id";
 
 }

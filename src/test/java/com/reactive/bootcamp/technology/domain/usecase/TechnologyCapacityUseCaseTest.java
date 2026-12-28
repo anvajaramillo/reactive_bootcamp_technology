@@ -3,6 +3,8 @@ package com.reactive.bootcamp.technology.domain.usecase;
 import com.reactive.bootcamp.technology.domain.api.TechnologyServicePort;
 import com.reactive.bootcamp.technology.domain.enums.TechnicalMessage;
 import com.reactive.bootcamp.technology.domain.exceptions.BusinessException;
+import com.reactive.bootcamp.technology.domain.model.CapacityTechnologies;
+import com.reactive.bootcamp.technology.domain.model.Technology;
 import com.reactive.bootcamp.technology.domain.model.TechnologyCapacity;
 import com.reactive.bootcamp.technology.domain.spi.TechnologyCapacityPersistencePort;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,8 @@ import java.util.Set;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
+import static com.reactive.bootcamp.technology.domain.model.builder.CapacityTechnologiesBuilder.aCapacityTechnologies;
+import static com.reactive.bootcamp.technology.domain.model.builder.TechnologyBuilder.aTechnology;
 import static com.reactive.bootcamp.technology.domain.model.builder.TechnologyCapacityBuilder.aTechnologyCapacity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -39,6 +43,37 @@ class TechnologyCapacityUseCaseTest {
             aTechnologyCapacity().build(),
             aTechnologyCapacity().withId(2L).withTechnologyId(2L).build(),
             aTechnologyCapacity().withId(3L).withTechnologyId(3L).build());
+
+    private static final Set<Long> CAPACITY_IDS = Set.of(1L, 2L);
+    private static final TechnologyCapacity JAVA_RELATION = aTechnologyCapacity()
+            .withTechnologyName("Java")
+            .withTechnologyDescription("Programming language")
+            .build();
+    private static final TechnologyCapacity GO_RELATION = aTechnologyCapacity()
+            .withId(2L)
+            .withTechnologyId(2L)
+            .withTechnologyName("Go")
+            .withTechnologyDescription("Compiled language")
+            .build();
+    private static final TechnologyCapacity JAVA_RELATION_IN_SECOND_CAPACITY = aTechnologyCapacity()
+            .withId(3L)
+            .withCapacityId(2L)
+            .withTechnologyName("Java")
+            .withTechnologyDescription("Programming language")
+            .build();
+    private static final Technology JAVA = aTechnology().build();
+    private static final Technology GO = aTechnology()
+            .withId(2L)
+            .withName("Go")
+            .withDescription("Compiled language")
+            .build();
+    private static final CapacityTechnologies FIRST_CAPACITY = aCapacityTechnologies()
+            .withTechnologies(List.of(GO, JAVA))
+            .build();
+    private static final CapacityTechnologies SECOND_CAPACITY = aCapacityTechnologies()
+            .withCapacityId(2L)
+            .withTechnologies(List.of(JAVA))
+            .build();
 
     @Mock
     private TechnologyServicePort technologyServicePort;
@@ -72,22 +107,6 @@ class TechnologyCapacityUseCaseTest {
                 .verifyComplete();
     }
 
-    @Test
-    void shouldReturnBusinessExceptionWhenTechnologyIsRepeated() {
-        List<TechnologyCapacity> relations = joinRelations(createRelations(1L, 3), createRelations(1L, 1));
-
-        StepVerifier.create(technologyCapacityUseCase.registerTechnologyCapacities(relations))
-                .expectErrorSatisfies(error -> {
-                    BusinessException exception = assertInstanceOf(BusinessException.class, error);
-                    assertEquals(TechnicalMessage.INVALID_PARAMETERS, exception.getTechnicalMessage());
-                    assertEquals("A capacity must not have repeated technologies", exception.getMessage());
-                    assertEquals("technologyCapacities", exception.getParam());
-                })
-                .verify();
-
-        verifyNoInteractions(technologyServicePort, technologyCapacityPersistencePort);
-    }
-
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidRelations")
     void shouldReturnBusinessExceptionWhenTechnologyCountIsInvalid(String scenario,
@@ -97,6 +116,22 @@ class TechnologyCapacityUseCaseTest {
                     BusinessException exception = assertInstanceOf(BusinessException.class, error);
                     assertEquals(TechnicalMessage.INVALID_PARAMETERS, exception.getTechnicalMessage());
                     assertEquals("Each capacity must have between 3 and 20 technologies", exception.getMessage());
+                    assertEquals("technologyCapacities", exception.getParam());
+                })
+                .verify();
+
+        verifyNoInteractions(technologyServicePort, technologyCapacityPersistencePort);
+    }
+
+    @Test
+    void shouldReturnBusinessExceptionWhenTechnologyIsRepeated() {
+        List<TechnologyCapacity> relations = joinRelations(createRelations(1L, 3), createRelations(1L, 1));
+
+        StepVerifier.create(technologyCapacityUseCase.registerTechnologyCapacities(relations))
+                .expectErrorSatisfies(error -> {
+                    BusinessException exception = assertInstanceOf(BusinessException.class, error);
+                    assertEquals(TechnicalMessage.INVALID_PARAMETERS, exception.getTechnicalMessage());
+                    assertEquals("A capacity must not have repeated technologies", exception.getMessage());
                     assertEquals("technologyCapacities", exception.getParam());
                 })
                 .verify();
@@ -130,6 +165,25 @@ class TechnologyCapacityUseCaseTest {
         StepVerifier.create(technologyCapacityUseCase.registerTechnologyCapacities(NEW_RELATIONS))
                 .expectErrorMatches(error -> error == duplicatedRelation)
                 .verify();
+    }
+
+    @Test
+    void shouldReturnTechnologiesGroupedByCapacity() {
+        when(technologyCapacityPersistencePort.findTechnologiesByCapacityIds(CAPACITY_IDS))
+                .thenReturn(Flux.just(GO_RELATION, JAVA_RELATION, JAVA_RELATION_IN_SECOND_CAPACITY));
+
+        StepVerifier.create(technologyCapacityUseCase.getTechnologiesByCapacityIds(CAPACITY_IDS))
+                .expectNext(FIRST_CAPACITY, SECOND_CAPACITY)
+                .verifyComplete();
+    }
+
+    @Test
+    void shouldReturnEmptyWhenCapacitiesHaveNoTechnologies() {
+        when(technologyCapacityPersistencePort.findTechnologiesByCapacityIds(CAPACITY_IDS))
+                .thenReturn(Flux.empty());
+
+        StepVerifier.create(technologyCapacityUseCase.getTechnologiesByCapacityIds(CAPACITY_IDS))
+                .verifyComplete();
     }
 
     private static Stream<Arguments> validRelations() {

@@ -7,6 +7,8 @@ public class TechnologyCapacityBuilder {
     private Long id = 1L;
     private Long technologyId = 1L;
     private Long capacityId = 1L;
+    private String technologyName;
+    private String technologyDescription;
 
     public static TechnologyCapacityBuilder aTechnologyCapacity() {
         return new TechnologyCapacityBuilder();
@@ -27,7 +29,17 @@ public class TechnologyCapacityBuilder {
         return this;
     }
 
+    public TechnologyCapacityBuilder withTechnologyName(String technologyName) {
+        this.technologyName = technologyName;
+        return this;
+    }
+
+    public TechnologyCapacityBuilder withTechnologyDescription(String technologyDescription) {
+        this.technologyDescription = technologyDescription;
+        return this;
+    }
+
     public TechnologyCapacity build() {
-        return new TechnologyCapacity(id, technologyId, capacityId);
+        return new TechnologyCapacity(id, technologyId, capacityId, technologyName, technologyDescription);
     }
 }

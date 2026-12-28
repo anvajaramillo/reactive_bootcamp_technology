@@ -4,6 +4,7 @@ import com.reactive.bootcamp.technology.domain.enums.TechnicalMessage;
 import com.reactive.bootcamp.technology.domain.exceptions.BusinessException;
 import com.reactive.bootcamp.technology.domain.exceptions.TechnicalException;
 import com.reactive.bootcamp.technology.domain.model.TechnologyCapacity;
+import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.TechnologyCapacityEntity;
 import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.mapper.TechnologyCapacityEntityMapper;
 import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.repository.TechnologyCapacityRepository;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
 import java.util.List;
+import java.util.Set;
 
 import static com.reactive.bootcamp.technology.domain.model.builder.TechnologyCapacityBuilder.aTechnologyCapacity;
 import static com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.builder.TechnologyCapacityEntityBuilder.aTechnologyCapacityEntity;
@@ -38,6 +40,21 @@ class TechnologyCapacityPersistenceAdapterTest {
     private static final TechnologyCapacity SECOND_SAVED_RELATION =
             aTechnologyCapacity().withId(2L).withTechnologyId(2L).build();
 
+    private static final TechnologyCapacityEntity FIRST_ENTITY = aTechnologyCapacityEntity().build();
+    private static final TechnologyCapacityEntity SECOND_ENTITY =
+            aTechnologyCapacityEntity().withId(2L).withTechnologyId(2L).build();
+    private static final Set<Long> CAPACITY_IDS = Set.of(1L);
+    private static final TechnologyCapacityEntity JAVA_ENTITY = aTechnologyCapacityEntity()
+            .withTechnologyName("Java")
+            .withTechnologyDescription("Programming language")
+            .build();
+    private static final TechnologyCapacity JAVA_RELATION = aTechnologyCapacity()
+            .withTechnologyName("Java")
+            .withTechnologyDescription("Programming language")
+            .build();
+    private static final DataAccessResourceFailureException DATABASE_ERROR =
+            new DataAccessResourceFailureException("Connection refused");
+
     @Mock
     private TechnologyCapacityRepository technologyCapacityRepository;
 
@@ -50,9 +67,7 @@ class TechnologyCapacityPersistenceAdapterTest {
 
     @Test
     void shouldReturnRelationsWithGeneratedIds() {
-        when(technologyCapacityRepository.saveAll(anyList())).thenReturn(Flux.just(
-                aTechnologyCapacityEntity().build(),
-                aTechnologyCapacityEntity().withId(2L).withTechnologyId(2L).build()));
+        when(technologyCapacityRepository.saveAll(anyList())).thenReturn(Flux.just(FIRST_ENTITY, SECOND_ENTITY));
 
         StepVerifier.create(technologyCapacityPersistenceAdapter.saveAll(NEW_RELATIONS))
                 .expectNext(FIRST_SAVED_RELATION, SECOND_SAVED_RELATION)
@@ -76,15 +91,37 @@ class TechnologyCapacityPersistenceAdapterTest {
 
     @Test
     void shouldReturnTechnicalExceptionWhenDatabaseFails() {
-        DataAccessResourceFailureException databaseError =
-                new DataAccessResourceFailureException("Connection refused");
-        when(technologyCapacityRepository.saveAll(anyList())).thenReturn(Flux.error(databaseError));
+        when(technologyCapacityRepository.saveAll(anyList())).thenReturn(Flux.error(DATABASE_ERROR));
 
         StepVerifier.create(technologyCapacityPersistenceAdapter.saveAll(NEW_RELATIONS))
                 .expectErrorSatisfies(error -> {
                     TechnicalException exception = assertInstanceOf(TechnicalException.class, error);
                     assertEquals(TechnicalMessage.INTERNAL_ERROR, exception.getTechnicalMessage());
-                    assertSame(databaseError, exception.getCause());
+                    assertSame(DATABASE_ERROR, exception.getCause());
+                })
+                .verify();
+    }
+
+    @Test
+    void shouldReturnRelationsWithTechnologyData() {
+        when(technologyCapacityRepository.findTechnologiesByCapacityIds(CAPACITY_IDS))
+                .thenReturn(Flux.just(JAVA_ENTITY));
+
+        StepVerifier.create(technologyCapacityPersistenceAdapter.findTechnologiesByCapacityIds(CAPACITY_IDS))
+                .expectNext(JAVA_RELATION)
+                .verifyComplete();
+    }
+
+    @Test
+    void shouldReturnTechnicalExceptionWhenQueryFails() {
+        when(technologyCapacityRepository.findTechnologiesByCapacityIds(CAPACITY_IDS))
+                .thenReturn(Flux.error(DATABASE_ERROR));
+
+        StepVerifier.create(technologyCapacityPersistenceAdapter.findTechnologiesByCapacityIds(CAPACITY_IDS))
+                .expectErrorSatisfies(error -> {
+                    TechnicalException exception = assertInstanceOf(TechnicalException.class, error);
+                    assertEquals(TechnicalMessage.INTERNAL_ERROR, exception.getTechnicalMessage());
+                    assertSame(DATABASE_ERROR, exception.getCause());
                 })
                 .verify();
     }

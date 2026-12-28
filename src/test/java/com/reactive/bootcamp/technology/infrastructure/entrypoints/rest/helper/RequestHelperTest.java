@@ -10,6 +10,7 @@ import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.Set;
 import java.util.UUID;
 
 import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder.TechnologyRequestBuilder.aTechnologyRequest;
@@ -21,55 +22,22 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class RequestHelperTest {
 
     private static final String MESSAGE_ID = "test-001";
+    private static final String IDS_PARAM = "ids";
+    private static final TechnologyRequest VALID_REQUEST = aTechnologyRequest().build();
+    private static final TechnologyRequest INVALID_REQUEST = aTechnologyRequest().withName("").build();
 
     private final RequestHelper requestHelper = new RequestHelper(
             Validation.buildDefaultValidatorFactory().getValidator());
 
     @Test
-    void shouldReturnBodyWhenItIsValid() {
-        TechnologyRequest validRequest = aTechnologyRequest().build();
-        MockServerRequest request = MockServerRequest.builder().body(Mono.just(validRequest));
-
-        StepVerifier.create(requestHelper.getValidBody(request, TechnologyRequest.class))
-                .expectNext(validRequest)
-                .verifyComplete();
-    }
-
-    @Test
-    void shouldReturnValidationErrorWhenBodyIsInvalid() {
-        TechnologyRequest invalidRequest = aTechnologyRequest().withName("").build();
-        MockServerRequest request = MockServerRequest.builder().body(Mono.just(invalidRequest));
-
-        StepVerifier.create(requestHelper.getValidBody(request, TechnologyRequest.class))
-                .expectError(ConstraintViolationException.class)
-                .verify();
-    }
-
-    @Test
-    void shouldReturnInputErrorWhenBodyIsMissing() {
-        MockServerRequest request = MockServerRequest.builder().body(Mono.empty());
-
-        StepVerifier.create(requestHelper.getValidBody(request, TechnologyRequest.class))
-                .expectErrorSatisfies(error -> {
-                    ServerWebInputException exception = assertInstanceOf(ServerWebInputException.class, error);
-                    assertEquals("Request body is required", exception.getReason());
-                })
-                .verify();
-    }
-
-    @Test
     void shouldAcceptValidBody() {
-        TechnologyRequest validRequest = aTechnologyRequest().build();
-
-        assertDoesNotThrow(() -> requestHelper.validate(validRequest));
+        assertDoesNotThrow(() -> requestHelper.validate(VALID_REQUEST));
     }
 
     @Test
     void shouldThrowExceptionWithViolationsWhenBodyIsInvalid() {
-        TechnologyRequest invalidRequest = aTechnologyRequest().withName("").build();
-
         ConstraintViolationException exception = assertThrows(
-                ConstraintViolationException.class, () -> requestHelper.validate(invalidRequest));
+                ConstraintViolationException.class, () -> requestHelper.validate(INVALID_REQUEST));
 
         assertEquals(1, exception.getConstraintViolations().size());
         ConstraintViolation<?> violation = exception.getConstraintViolations().iterator().next();
@@ -91,5 +59,49 @@ class RequestHelperTest {
         String messageId = requestHelper.getMessageId(request);
 
         assertDoesNotThrow(() -> UUID.fromString(messageId));
+    }
+
+    @Test
+    void shouldReturnBodyWhenItIsValid() {
+        MockServerRequest request = MockServerRequest.builder().body(Mono.just(VALID_REQUEST));
+
+        StepVerifier.create(requestHelper.getValidBody(request, TechnologyRequest.class))
+                .expectNext(VALID_REQUEST)
+                .verifyComplete();
+    }
+
+    @Test
+    void shouldReturnValidationErrorWhenBodyIsInvalid() {
+        MockServerRequest request = MockServerRequest.builder().body(Mono.just(INVALID_REQUEST));
+
+        StepVerifier.create(requestHelper.getValidBody(request, TechnologyRequest.class))
+                .expectError(ConstraintViolationException.class)
+                .verify();
+    }
+
+    @Test
+    void shouldReturnInputErrorWhenBodyIsMissing() {
+        MockServerRequest request = MockServerRequest.builder().body(Mono.empty());
+
+        StepVerifier.create(requestHelper.getValidBody(request, TechnologyRequest.class))
+                .expectErrorSatisfies(error -> {
+                    ServerWebInputException exception = assertInstanceOf(ServerWebInputException.class, error);
+                    assertEquals("Request body is required", exception.getReason());
+                })
+                .verify();
+    }
+
+    @Test
+    void shouldReturnIdsFromQueryParam() {
+        MockServerRequest request = MockServerRequest.builder().queryParam(IDS_PARAM, "1,2,3").build();
+
+        assertEquals(Set.of(1L, 2L, 3L), requestHelper.getQueryIds(request, IDS_PARAM));
+    }
+
+    @Test
+    void shouldReturnEmptyIdsWhenQueryParamIsMissing() {
+        MockServerRequest request = MockServerRequest.builder().build();
+
+        assertEquals(Set.of(), requestHelper.getQueryIds(request, IDS_PARAM));
     }
 }

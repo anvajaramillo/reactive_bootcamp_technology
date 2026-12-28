@@ -61,11 +61,9 @@ class RouterTechnologyTest {
         postTechnology(request)
                 .expectStatus().isCreated()
                 .expectBody()
-                .jsonPath("$.code").isEqualTo("201")
-                .jsonPath("$.data.id").isEqualTo(1)
-                .jsonPath("$.data.name").isEqualTo("Java")
-                .jsonPath("$.data.description").isEqualTo("Programming language")
-                .jsonPath("$.errors").doesNotExist();
+                .jsonPath("$.id").isEqualTo(1)
+                .jsonPath("$.name").isEqualTo("Java")
+                .jsonPath("$.description").isEqualTo("Programming language");
     }
 
     @ParameterizedTest(name = "{0}")
@@ -75,11 +73,10 @@ class RouterTechnologyTest {
         postTechnology(request)
                 .expectStatus().isBadRequest()
                 .expectBody()
-                .jsonPath("$.code").isEqualTo("400")
+                .jsonPath("$.errors[0].code").isEqualTo(400)
                 .jsonPath("$.errors.length()").isEqualTo(1)
                 .jsonPath("$.errors[0].param").isEqualTo(param)
-                .jsonPath("$.errors[0].message").isEqualTo(message)
-                .jsonPath("$.data").doesNotExist();
+                .jsonPath("$.errors[0].message").isEqualTo(message);
 
         verifyNoInteractions(technologyServicePort);
     }

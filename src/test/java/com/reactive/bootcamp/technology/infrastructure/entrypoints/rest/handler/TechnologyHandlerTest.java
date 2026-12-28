@@ -9,7 +9,6 @@ import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.Tech
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.TechnologyResponse;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.helper.RequestHelper;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.mapper.TechnologyMapper;
-import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.util.APIResponse;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,8 +29,6 @@ import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.d
 import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder.TechnologyResponseBuilder.aTechnologyResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -64,13 +61,8 @@ class TechnologyHandlerTest {
         StepVerifier.create(technologyHandler.registerTechnology(request))
                 .assertNext(response -> {
                     EntityResponse<?> entityResponse = assertInstanceOf(EntityResponse.class, response);
-                    APIResponse<?> body = assertInstanceOf(APIResponse.class, entityResponse.entity());
                     assertEquals(HttpStatus.CREATED, response.statusCode());
-                    assertEquals("201", body.code());
-                    assertEquals("Resource created successfully", body.message());
-                    assertNotNull(body.date());
-                    assertEquals(TECHNOLOGY_RESPONSE, body.data());
-                    assertNull(body.errors());
+                    assertEquals(TECHNOLOGY_RESPONSE, entityResponse.entity());
                 })
                 .verifyComplete();
     }

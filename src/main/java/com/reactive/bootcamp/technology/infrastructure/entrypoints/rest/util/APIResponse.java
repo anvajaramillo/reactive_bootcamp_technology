@@ -7,11 +7,9 @@ import java.util.List;
 
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record APIResponse<T>(
-        String code,
+public record APIResponse(
         String message,
         String identifier,
         String date,
-        T data,
         List<ErrorDTO> errors) {
 }

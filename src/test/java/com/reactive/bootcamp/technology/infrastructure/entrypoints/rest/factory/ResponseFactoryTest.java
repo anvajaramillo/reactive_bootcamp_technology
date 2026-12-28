@@ -11,6 +11,7 @@ import reactor.test.StepVerifier;
 
 import java.util.List;
 
+import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.constant.EntryPointConstants.X_MESSAGE_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -27,33 +28,26 @@ class ResponseFactoryTest {
         StepVerifier.create(ResponseFactory.buildSuccessResponse(TechnicalMessage.CREATED, MESSAGE_ID, data))
                 .assertNext(response -> {
                     EntityResponse<?> entityResponse = assertInstanceOf(EntityResponse.class, response);
-                    APIResponse<?> body = assertInstanceOf(APIResponse.class, entityResponse.entity());
                     assertEquals(HttpStatus.CREATED, response.statusCode());
-                    assertEquals("201", body.code());
-                    assertEquals("Resource created successfully", body.message());
-                    assertEquals(MESSAGE_ID, body.identifier());
-                    assertNotNull(body.date());
-                    assertEquals(data, body.data());
-                    assertNull(body.errors());
+                    assertEquals(MESSAGE_ID, response.headers().getFirst(X_MESSAGE_ID));
+                    assertEquals(data, entityResponse.entity());
                 })
                 .verifyComplete();
     }
 
     @Test
     void shouldBuildErrorResponseWithErrors() {
-        List<ErrorDTO> errors = List.of(new ErrorDTO("400", "name", "Technology name is required"));
+        List<ErrorDTO> errors = List.of(new ErrorDTO(400, "name", "Technology name is required"));
 
         StepVerifier.create(ResponseFactory.buildErrorResponse(
                         TechnicalMessage.INVALID_PARAMETERS, MESSAGE_ID, errors))
                 .assertNext(response -> {
                     EntityResponse<?> entityResponse = assertInstanceOf(EntityResponse.class, response);
-                    APIResponse<?> body = assertInstanceOf(APIResponse.class, entityResponse.entity());
+                    APIResponse body = assertInstanceOf(APIResponse.class, entityResponse.entity());
                     assertEquals(HttpStatus.BAD_REQUEST, response.statusCode());
-                    assertEquals("400", body.code());
                     assertEquals("Bad Parameters, please verify data", body.message());
                     assertEquals(MESSAGE_ID, body.identifier());
                     assertNotNull(body.date());
-                    assertNull(body.data());
                     assertEquals(errors, body.errors());
                 })
                 .verifyComplete();
@@ -64,13 +58,11 @@ class ResponseFactoryTest {
         StepVerifier.create(ResponseFactory.buildErrorResponse(TechnicalMessage.INTERNAL_ERROR, MESSAGE_ID, null))
                 .assertNext(response -> {
                     EntityResponse<?> entityResponse = assertInstanceOf(EntityResponse.class, response);
-                    APIResponse<?> body = assertInstanceOf(APIResponse.class, entityResponse.entity());
+                    APIResponse body = assertInstanceOf(APIResponse.class, entityResponse.entity());
                     assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.statusCode());
-                    assertEquals("500", body.code());
                     assertEquals("Something went wrong, please try again", body.message());
                     assertEquals(MESSAGE_ID, body.identifier());
                     assertNotNull(body.date());
-                    assertNull(body.data());
                     assertNull(body.errors());
                 })
                 .verifyComplete();

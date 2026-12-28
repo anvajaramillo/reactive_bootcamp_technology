@@ -4,6 +4,8 @@ import com.reactive.bootcamp.technology.domain.api.TechnologyCapacityServicePort
 import com.reactive.bootcamp.technology.domain.api.TechnologyServicePort;
 import com.reactive.bootcamp.technology.domain.enums.TechnicalMessage;
 import com.reactive.bootcamp.technology.domain.exceptions.BusinessException;
+import com.reactive.bootcamp.technology.domain.model.CapacityTechnologies;
+import com.reactive.bootcamp.technology.domain.model.Technology;
 import com.reactive.bootcamp.technology.domain.model.TechnologyCapacity;
 import com.reactive.bootcamp.technology.domain.spi.TechnologyCapacityPersistencePort;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import static com.reactive.bootcamp.technology.domain.model.Technology.aTechnology;
 
 @RequiredArgsConstructor
 public class TechnologyCapacityUseCase implements TechnologyCapacityServicePort {
@@ -65,5 +69,20 @@ public class TechnologyCapacityUseCase implements TechnologyCapacityServicePort 
         return technologiesByCapacity.values().stream()
                 .allMatch(technologies -> technologies.size() >= MIN_TECHNOLOGIES
                         && technologies.size() <= MAX_TECHNOLOGIES);
+    }
+
+    @Override
+    public Flux<CapacityTechnologies> getTechnologiesByCapacityIds(Set<Long> capacityIds) {
+        return technologyCapacityPersistencePort.findTechnologiesByCapacityIds(capacityIds)
+                .bufferUntilChanged(TechnologyCapacity::capacityId)
+                .map(this::toCapacityTechnologies);
+    }
+
+    private CapacityTechnologies toCapacityTechnologies(List<TechnologyCapacity> relations) {
+        List<Technology> technologies = relations.stream()
+                .map(Technology::aTechnology)
+                .toList();
+
+        return new CapacityTechnologies(relations.getFirst().capacityId(), technologies);
     }
 }
