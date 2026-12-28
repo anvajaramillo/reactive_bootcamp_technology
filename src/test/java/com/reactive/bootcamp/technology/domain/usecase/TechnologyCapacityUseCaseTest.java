@@ -72,6 +72,22 @@ class TechnologyCapacityUseCaseTest {
                 .verifyComplete();
     }
 
+    @Test
+    void shouldReturnBusinessExceptionWhenTechnologyIsRepeated() {
+        List<TechnologyCapacity> relations = joinRelations(createRelations(1L, 3), createRelations(1L, 1));
+
+        StepVerifier.create(technologyCapacityUseCase.registerTechnologyCapacities(relations))
+                .expectErrorSatisfies(error -> {
+                    BusinessException exception = assertInstanceOf(BusinessException.class, error);
+                    assertEquals(TechnicalMessage.INVALID_PARAMETERS, exception.getTechnicalMessage());
+                    assertEquals("A capacity must not have repeated technologies", exception.getMessage());
+                    assertEquals("technologyCapacities", exception.getParam());
+                })
+                .verify();
+
+        verifyNoInteractions(technologyServicePort, technologyCapacityPersistencePort);
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidRelations")
     void shouldReturnBusinessExceptionWhenTechnologyCountIsInvalid(String scenario,
@@ -128,8 +144,6 @@ class TechnologyCapacityUseCaseTest {
         return Stream.of(
                 arguments("capacity with 2 technologies", createRelations(1L, 2)),
                 arguments("capacity with 21 technologies", createRelations(1L, 21)),
-                arguments("repeated technology counts once",
-                        joinRelations(createRelations(1L, 2), createRelations(1L, 1))),
                 arguments("only one of two capacities is valid",
                         joinRelations(createRelations(1L, 3), createRelations(2L, 2))));
     }

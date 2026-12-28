@@ -25,12 +25,17 @@ public class TechnologyCapacityUseCase implements TechnologyCapacityServicePort 
     private static final String TECHNOLOGIES_NOT_FOUND = "One or more technologies do not exist";
     private static final String INVALID_TECHNOLOGY_COUNT = "Each capacity must have between "
             + MIN_TECHNOLOGIES + " and " + MAX_TECHNOLOGIES + " technologies";
+    private static final String REPEATED_TECHNOLOGIES = "A capacity must not have repeated technologies";
 
     private final TechnologyServicePort technologyServicePort;
     private final TechnologyCapacityPersistencePort technologyCapacityPersistencePort;
 
     @Override
     public Flux<TechnologyCapacity> registerTechnologyCapacities(List<TechnologyCapacity> technologyCapacities) {
+        if (hasRepeatedTechnologies(technologyCapacities)) {
+            return Flux.error(() -> new BusinessException(
+                    TechnicalMessage.INVALID_PARAMETERS, REPEATED_TECHNOLOGIES, TECHNOLOGY_CAPACITIES_PARAM));
+        }
         if (!hasValidTechnologyCount(technologyCapacities)) {
             return Flux.error(() -> new BusinessException(
                     TechnicalMessage.INVALID_PARAMETERS, INVALID_TECHNOLOGY_COUNT, TECHNOLOGY_CAPACITIES_PARAM));
@@ -45,6 +50,10 @@ public class TechnologyCapacityUseCase implements TechnologyCapacityServicePort 
                 .switchIfEmpty(Mono.error(() -> new BusinessException(
                         TechnicalMessage.INVALID_PARAMETERS, TECHNOLOGIES_NOT_FOUND, TECHNOLOGY_ID_PARAM)))
                 .flatMapMany(count -> technologyCapacityPersistencePort.saveAll(technologyCapacities));
+    }
+
+    private boolean hasRepeatedTechnologies(List<TechnologyCapacity> technologyCapacities) {
+        return technologyCapacities.stream().distinct().count() < technologyCapacities.size();
     }
 
     private boolean hasValidTechnologyCount(List<TechnologyCapacity> technologyCapacities) {
