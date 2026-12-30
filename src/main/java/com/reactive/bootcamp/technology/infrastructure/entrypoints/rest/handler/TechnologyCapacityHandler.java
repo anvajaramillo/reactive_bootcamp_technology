@@ -48,4 +48,16 @@ public class TechnologyCapacityHandler {
                         TechnicalMessage.OK, messageId, response))
                 .onErrorResume(ex -> ErrorHandler.handle(ex, messageId));
     }
+
+    public Mono<ServerResponse> deleteTechnologiesByCapacityIds(ServerRequest request) {
+        String messageId = requestHelper.getMessageId(request);
+        return Mono.fromCallable(() -> new CapacityIdsRequest(
+                        requestHelper.getQueryIds(request, CAPACITY_IDS_PARAM)))
+                .doOnNext(requestHelper::validate)
+                .flatMap(idsRequest -> technologyCapacityServicePort.deleteTechnologiesByCapacityIds(
+                        idsRequest.capacityIds()))
+                .then(Mono.defer(() -> ResponseFactory.buildEmptyResponse(
+                        TechnicalMessage.NO_CONTENT, messageId)))
+                .onErrorResume(ex -> ErrorHandler.handle(ex, messageId));
+    }
 }

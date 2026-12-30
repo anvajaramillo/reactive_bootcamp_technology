@@ -17,4 +17,11 @@ public interface TechnologyCapacityRepository extends ReactiveCrudRepository<Tec
             ORDER BY tc.capacity_id, t.name
             """)
     Flux<TechnologyCapacityEntity> findTechnologiesByCapacityIds(Collection<Long> capacityIds);
+
+    @Query("""
+            DELETE FROM technology_capacity
+            WHERE capacity_id IN (:capacityIds)
+            RETURNING technology_id
+            """)
+    Flux<Long> deleteByCapacityIds(Collection<Long> capacityIds);
 }

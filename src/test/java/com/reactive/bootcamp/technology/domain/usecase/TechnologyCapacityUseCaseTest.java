@@ -31,6 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -184,6 +186,17 @@ class TechnologyCapacityUseCaseTest {
 
         StepVerifier.create(technologyCapacityUseCase.getTechnologiesByCapacityIds(CAPACITY_IDS))
                 .verifyComplete();
+    }
+
+    @Test
+    void shouldDeleteTechnologiesByCapacityIds() {
+        when(technologyCapacityPersistencePort.deleteTechnologiesByCapacityIds(CAPACITY_IDS))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(technologyCapacityUseCase.deleteTechnologiesByCapacityIds(CAPACITY_IDS))
+                .verifyComplete();
+
+        verify(technologyCapacityPersistencePort, times(1)).deleteTechnologiesByCapacityIds(CAPACITY_IDS);
     }
 
     private static Stream<Arguments> validRelations() {

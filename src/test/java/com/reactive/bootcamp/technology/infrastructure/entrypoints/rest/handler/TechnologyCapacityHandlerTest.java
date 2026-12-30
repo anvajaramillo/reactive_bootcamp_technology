@@ -37,6 +37,8 @@ import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.d
 import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.dto.builder.TechnologyCapacityResponseBuilder.aTechnologyCapacityResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -188,6 +190,36 @@ class TechnologyCapacityHandlerTest {
                 .thenReturn(Flux.error(DATABASE_ERROR));
 
         StepVerifier.create(technologyCapacityHandler.getTechnologiesByCapacityIds(createIdsRequest("1,2")))
+                .expectNextMatches(response -> response.statusCode().equals(HttpStatus.INTERNAL_SERVER_ERROR))
+                .verifyComplete();
+    }
+
+    @Test
+    void shouldReturnNoContentWhenTechnologiesAreDeleted() {
+        when(technologyCapacityServicePort.deleteTechnologiesByCapacityIds(CAPACITY_IDS)).thenReturn(Mono.empty());
+
+        StepVerifier.create(technologyCapacityHandler.deleteTechnologiesByCapacityIds(createIdsRequest("1,2")))
+                .expectNextMatches(response -> response.statusCode().equals(HttpStatus.NO_CONTENT))
+                .verifyComplete();
+
+        verify(technologyCapacityServicePort, times(1)).deleteTechnologiesByCapacityIds(CAPACITY_IDS);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenCapacityIdsToDeleteAreNotNumbers() {
+        StepVerifier.create(technologyCapacityHandler.deleteTechnologiesByCapacityIds(createIdsRequest("1,abc")))
+                .expectNextMatches(response -> response.statusCode().equals(HttpStatus.BAD_REQUEST))
+                .verifyComplete();
+
+        verifyNoInteractions(technologyCapacityServicePort);
+    }
+
+    @Test
+    void shouldReturnInternalErrorWhenDeleteFails() {
+        when(technologyCapacityServicePort.deleteTechnologiesByCapacityIds(CAPACITY_IDS))
+                .thenReturn(Mono.error(DATABASE_ERROR));
+
+        StepVerifier.create(technologyCapacityHandler.deleteTechnologiesByCapacityIds(createIdsRequest("1,2")))
                 .expectNextMatches(response -> response.statusCode().equals(HttpStatus.INTERNAL_SERVER_ERROR))
                 .verifyComplete();
     }

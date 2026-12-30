@@ -20,6 +20,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.Collections;
 import java.util.List;
@@ -138,6 +139,29 @@ class RouterTechnologyCapacityTest {
         verifyNoInteractions(technologyCapacityServicePort);
     }
 
+    @Test
+    void shouldReturnNoContentWhenTechnologiesAreDeleted() {
+        when(technologyCapacityServicePort.deleteTechnologiesByCapacityIds(CAPACITY_IDS)).thenReturn(Mono.empty());
+
+        deleteTechnologiesByCapacityIds("?capacityIds=1,2")
+                .expectStatus().isNoContent()
+                .expectHeader().exists("x-message-id")
+                .expectBody().isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidCapacityIds")
+    void shouldReturnBadRequestWhenCapacityIdsToDeleteAreInvalid(String scenario, String query, String message) {
+        deleteTechnologiesByCapacityIds(query)
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.errors.length()").isEqualTo(1)
+                .jsonPath("$.errors[0].code").isEqualTo(400)
+                .jsonPath("$.errors[0].message").isEqualTo(message);
+
+        verifyNoInteractions(technologyCapacityServicePort);
+    }
+
     private static Stream<Arguments> invalidCapacityIds() {
         return Stream.of(
                 arguments("missing param", "", CAPACITY_IDS_REQUIRED),
@@ -182,5 +206,12 @@ class RouterTechnologyCapacityTest {
         return WebTestClient.bindToRouterFunction(
                         new RouterTechnologyCapacity().technologyCapacityRouterFunction(technologyCapacityHandler))
                 .build();
+    }
+
+    private WebTestClient.ResponseSpec deleteTechnologiesByCapacityIds(String query) {
+        return createClient()
+                .delete()
+                .uri(TECHNOLOGY_CAPACITIES_PATH + query)
+                .exchange();
     }
 }

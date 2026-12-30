@@ -36,4 +36,10 @@ public class ResponseFactory {
                         .errors(errors)
                         .build());
     }
+
+    public static Mono<ServerResponse> buildEmptyResponse(TechnicalMessage message, String messageId) {
+        return ServerResponse.status(message.getCode())
+                .header(X_MESSAGE_ID, messageId)
+                .build();
+    }
 }

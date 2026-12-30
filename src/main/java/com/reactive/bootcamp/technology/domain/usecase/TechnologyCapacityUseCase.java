@@ -17,8 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static com.reactive.bootcamp.technology.domain.model.Technology.aTechnology;
-
 @RequiredArgsConstructor
 public class TechnologyCapacityUseCase implements TechnologyCapacityServicePort {
 
@@ -56,6 +54,18 @@ public class TechnologyCapacityUseCase implements TechnologyCapacityServicePort 
                 .flatMapMany(count -> technologyCapacityPersistencePort.saveAll(technologyCapacities));
     }
 
+    @Override
+    public Flux<CapacityTechnologies> getTechnologiesByCapacityIds(Set<Long> capacityIds) {
+        return technologyCapacityPersistencePort.findTechnologiesByCapacityIds(capacityIds)
+                .bufferUntilChanged(TechnologyCapacity::capacityId)
+                .map(this::toCapacityTechnologies);
+    }
+
+    @Override
+    public Mono<Void> deleteTechnologiesByCapacityIds(Set<Long> capacityIds) {
+        return technologyCapacityPersistencePort.deleteTechnologiesByCapacityIds(capacityIds);
+    }
+
     private boolean hasRepeatedTechnologies(List<TechnologyCapacity> technologyCapacities) {
         return technologyCapacities.stream().distinct().count() < technologyCapacities.size();
     }
@@ -69,13 +79,6 @@ public class TechnologyCapacityUseCase implements TechnologyCapacityServicePort 
         return technologiesByCapacity.values().stream()
                 .allMatch(technologies -> technologies.size() >= MIN_TECHNOLOGIES
                         && technologies.size() <= MAX_TECHNOLOGIES);
-    }
-
-    @Override
-    public Flux<CapacityTechnologies> getTechnologiesByCapacityIds(Set<Long> capacityIds) {
-        return technologyCapacityPersistencePort.findTechnologiesByCapacityIds(capacityIds)
-                .bufferUntilChanged(TechnologyCapacity::capacityId)
-                .map(this::toCapacityTechnologies);
     }
 
     private CapacityTechnologies toCapacityTechnologies(List<TechnologyCapacity> relations) {
