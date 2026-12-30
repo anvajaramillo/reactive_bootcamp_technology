@@ -13,6 +13,7 @@ import java.util.List;
 
 import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.constant.EntryPointConstants.X_MESSAGE_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -64,6 +65,17 @@ class ResponseFactoryTest {
                     assertEquals(MESSAGE_ID, body.identifier());
                     assertNotNull(body.date());
                     assertNull(body.errors());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void shouldBuildEmptyResponseWithoutBody() {
+        StepVerifier.create(ResponseFactory.buildEmptyResponse(TechnicalMessage.NO_CONTENT, MESSAGE_ID))
+                .assertNext(response -> {
+                    assertEquals(HttpStatus.NO_CONTENT, response.statusCode());
+                    assertEquals(MESSAGE_ID, response.headers().getFirst(X_MESSAGE_ID));
+                    assertFalse(response instanceof EntityResponse<?>);
                 })
                 .verifyComplete();
     }

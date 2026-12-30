@@ -7,6 +7,7 @@ import com.reactive.bootcamp.technology.domain.model.TechnologyCapacity;
 import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.entity.TechnologyCapacityEntity;
 import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.mapper.TechnologyCapacityEntityMapper;
 import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.repository.TechnologyCapacityRepository;
+import com.reactive.bootcamp.technology.infrastructure.adapters.persistenceadapter.repository.TechnologyRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
@@ -17,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DuplicateKeyException;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.util.List;
@@ -28,6 +30,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,8 +60,13 @@ class TechnologyCapacityPersistenceAdapterTest {
     private static final DataAccessResourceFailureException DATABASE_ERROR =
             new DataAccessResourceFailureException("Connection refused");
 
+    private static final Set<Long> TECHNOLOGY_IDS = Set.of(1L, 2L);
+
     @Mock
     private TechnologyCapacityRepository technologyCapacityRepository;
+
+    @Mock
+    private TechnologyRepository technologyRepository;
 
     @Spy
     private TechnologyCapacityEntityMapper technologyCapacityEntityMapper =
@@ -118,6 +128,43 @@ class TechnologyCapacityPersistenceAdapterTest {
                 .thenReturn(Flux.error(DATABASE_ERROR));
 
         StepVerifier.create(technologyCapacityPersistenceAdapter.findTechnologiesByCapacityIds(CAPACITY_IDS))
+                .expectErrorSatisfies(error -> {
+                    TechnicalException exception = assertInstanceOf(TechnicalException.class, error);
+                    assertEquals(TechnicalMessage.INTERNAL_ERROR, exception.getTechnicalMessage());
+                    assertSame(DATABASE_ERROR, exception.getCause());
+                })
+                .verify();
+    }
+
+    @Test
+    void shouldDeleteRelationsAndUnusedTechnologies() {
+        when(technologyCapacityRepository.deleteByCapacityIds(CAPACITY_IDS))
+                .thenReturn(Flux.fromIterable(TECHNOLOGY_IDS));
+        when(technologyRepository.deleteUnusedByIds(TECHNOLOGY_IDS)).thenReturn(Mono.empty());
+
+        StepVerifier.create(technologyCapacityPersistenceAdapter.deleteTechnologiesByCapacityIds(CAPACITY_IDS))
+                .verifyComplete();
+
+        verify(technologyRepository, times(1)).deleteUnusedByIds(TECHNOLOGY_IDS);
+    }
+
+    @Test
+    void shouldNotDeleteTechnologiesWhenCapacitiesHaveNoRelations() {
+        when(technologyCapacityRepository.deleteByCapacityIds(CAPACITY_IDS)).thenReturn(Flux.empty());
+
+        StepVerifier.create(technologyCapacityPersistenceAdapter.deleteTechnologiesByCapacityIds(CAPACITY_IDS))
+                .verifyComplete();
+
+        verifyNoInteractions(technologyRepository);
+    }
+
+    @Test
+    void shouldReturnTechnicalExceptionWhenDeleteFails() {
+        when(technologyCapacityRepository.deleteByCapacityIds(CAPACITY_IDS))
+                .thenReturn(Flux.fromIterable(TECHNOLOGY_IDS));
+        when(technologyRepository.deleteUnusedByIds(TECHNOLOGY_IDS)).thenReturn(Mono.error(DATABASE_ERROR));
+
+        StepVerifier.create(technologyCapacityPersistenceAdapter.deleteTechnologiesByCapacityIds(CAPACITY_IDS))
                 .expectErrorSatisfies(error -> {
                     TechnicalException exception = assertInstanceOf(TechnicalException.class, error);
                     assertEquals(TechnicalMessage.INTERNAL_ERROR, exception.getTechnicalMessage());

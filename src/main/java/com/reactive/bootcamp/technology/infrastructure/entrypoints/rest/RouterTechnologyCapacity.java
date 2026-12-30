@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.reactive.function.server.RouterFunction;
 import org.springframework.web.reactive.function.server.ServerResponse;
 
+import static org.springframework.web.reactive.function.server.RequestPredicates.DELETE;
 import static org.springframework.web.reactive.function.server.RequestPredicates.GET;
 import static org.springframework.web.reactive.function.server.RequestPredicates.POST;
 import static org.springframework.web.reactive.function.server.RouterFunctions.route;
@@ -53,7 +54,8 @@ public class RouterTechnologyCapacity {
                             @ApiResponse(responseCode = "201", description = "Technologies associated with the capacities",
                                     content = @Content(
                                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                            schema = @Schema(implementation = TechnologyCapacityResponse.class))),
+                                            array = @ArraySchema(schema = @Schema(
+                                                    implementation = TechnologyCapacityResponse.class)))),
                             @ApiResponse(responseCode = "400", description = "Invalid request or technologies that do not exist",
                                     content = @Content(
                                             mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -98,11 +100,40 @@ public class RouterTechnologyCapacity {
                                     content = @Content(
                                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                                             schema = @Schema(implementation = APIResponse.class)))
+                    })),
+            @RouterOperation(path = TECHNOLOGY_CAPACITIES_PATH, method = RequestMethod.DELETE, operation = @Operation(
+                    operationId = "deleteTechnologiesByCapacityIds",
+                    summary = "Delete the technologies used only by the given capacities",
+                    tags = "Technologies",
+                    parameters = {
+                            @Parameter(
+                                    in = ParameterIn.HEADER,
+                                    name = "x-message-id",
+                                    description = "Request identifier. Generated when it is not sent"),
+                            @Parameter(
+                                    in = ParameterIn.QUERY,
+                                    name = "capacityIds",
+                                    required = true,
+                                    explode = Explode.FALSE,
+                                    description = "Capacity ids separated by commas",
+                                    array = @ArraySchema(schema = @Schema(type = "integer", format = "int64")))
+                    },
+                    responses = {
+                            @ApiResponse(responseCode = "204", description = "Technologies deleted", content = @Content),
+                            @ApiResponse(responseCode = "400", description = "Invalid request",
+                                    content = @Content(
+                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                            schema = @Schema(implementation = APIResponse.class))),
+                            @ApiResponse(responseCode = "500", description = "Unexpected error",
+                                    content = @Content(
+                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                            schema = @Schema(implementation = APIResponse.class)))
                     }))
     })
     public RouterFunction<ServerResponse> technologyCapacityRouterFunction(
             TechnologyCapacityHandler technologyCapacityHandler) {
         return route(POST(TECHNOLOGY_CAPACITIES_PATH), technologyCapacityHandler::registerTechnologyCapacities)
-                .andRoute(GET(TECHNOLOGY_CAPACITIES_PATH), technologyCapacityHandler::getTechnologiesByCapacityIds);
+                .andRoute(GET(TECHNOLOGY_CAPACITIES_PATH), technologyCapacityHandler::getTechnologiesByCapacityIds)
+                .andRoute(DELETE(TECHNOLOGY_CAPACITIES_PATH), technologyCapacityHandler::deleteTechnologiesByCapacityIds);
     }
 }
