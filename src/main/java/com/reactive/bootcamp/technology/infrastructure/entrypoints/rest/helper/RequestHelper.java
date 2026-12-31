@@ -4,6 +4,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.server.ServerWebInputException;
@@ -16,6 +17,7 @@ import java.util.stream.Collectors;
 
 import static com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.constant.EntryPointConstants.X_MESSAGE_ID;
 
+@Log4j2
 @Component
 @RequiredArgsConstructor
 public class RequestHelper {
@@ -50,6 +52,7 @@ public class RequestHelper {
                     .map(Long::valueOf)
                     .collect(Collectors.toSet());
         } catch (NumberFormatException ex) {
+            log.error(ex);
             throw new ServerWebInputException(INVALID_IDS);
         }
     }
