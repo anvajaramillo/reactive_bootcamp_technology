@@ -1,7 +1,6 @@
 package com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.factory;
 
 import com.reactive.bootcamp.technology.domain.enums.TechnicalMessage;
-import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.factory.ResponseFactory;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.util.APIResponse;
 import com.reactive.bootcamp.technology.infrastructure.entrypoints.rest.util.ErrorDTO;
 import org.junit.jupiter.api.Test;
